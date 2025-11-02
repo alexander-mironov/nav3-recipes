@@ -27,10 +27,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
 
@@ -56,16 +58,16 @@ class ResultStateActivity : ComponentActivity() {
         setContent {
             val resultStore = rememberResultStore()
             CompositionLocalProvider(LocalResultStore.provides(resultStore)) {
-            Scaffold { paddingValues ->
-                val backStack = rememberNavBackStack(Home)
+                Scaffold { paddingValues ->
+                    val backStack = rememberNavBackStack(Home)
 
-                NavDisplay(
-                    backStack = backStack,
-                    modifier = Modifier.padding(paddingValues),
-                    onBack = { backStack.removeLastOrNull() },
-                    entryProvider = { key ->
-                        when (key) {
-                            is Home -> NavEntry(key) {
+                    NavDisplay(
+                        backStack = backStack,
+                        modifier = Modifier.padding(paddingValues),
+                        onBack = { backStack.removeLastOrNull() },
+                        sceneStrategy = remember { DialogSceneStrategy() },
+                        entryProvider = entryProvider {
+                            entry<Home> {
                                 val name = resultStore.getResultState<Name?>()
 
                                 Column {
@@ -81,10 +83,8 @@ class ResultStateActivity : ComponentActivity() {
                                         Text("Hi, $name")
                                     }
                                 }
-
-
                             }
-                            is ResultPage -> NavEntry(key) {
+                            entry<ResultPage>(metadata = DialogSceneStrategy.dialog()) {
                                 Column {
 
                                     val state = rememberTextFieldState()
@@ -101,12 +101,10 @@ class ResultStateActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            else -> NavEntry(key) { Text("Unknown route") }
                         }
-                    }
-                )
-            }
+                    )
                 }
+            }
         }
     }
 }
