@@ -34,9 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
 
@@ -67,50 +68,48 @@ class ResultEventActivity : ComponentActivity() {
 
                     val backStack = rememberNavBackStack(Home)
 
+
+
                     NavDisplay(
                         backStack = backStack,
                         modifier = Modifier.padding(paddingValues),
                         onBack = { backStack.removeLastOrNull() },
-                        entryProvider = { key ->
-                            when (key) {
-                                is Home -> NavEntry(key) {
-                                    val viewModel = viewModel<HomeViewModel>(key = Home.toString())
-                                    ResultEffect<Name> { name ->
-                                        viewModel.name = name
-                                    }
-
-                                    Column {
-                                        Text("Welcome to Nav3")
-                                        Button(onClick = {
-                                            backStack.add(ResultPage())
-                                        }) {
-                                            Text("Click to provide a name")
-                                        }
-                                        if (viewModel.name == null) {
-                                            Text("I don't know who you are")
-                                        } else {
-                                            Text("Hi, ${viewModel.name}")
-                                        }
-                                    }
+                        sceneStrategy = remember { DialogSceneStrategy() },
+                        entryProvider = entryProvider {
+                            entry<Home> {
+                                val viewModel = viewModel<HomeViewModel>(key = Home.toString())
+                                ResultEffect<Name> { name ->
+                                    viewModel.name = name
                                 }
 
-                                is ResultPage -> NavEntry(key) {
-                                    Column {
-
-                                        val state = rememberTextFieldState()
-                                        OutlinedTextField(
-                                            state = state,
-                                            label = { Text("Please enter a name") }
-                                        )
-                                        Button(onClick = {
-                                            resultBus.sendResult<Name>(result = state.text.toString())
-                                            backStack.removeLastOrNull()
-                                        }) {
-                                            Text("Return name")
-                                        }
+                                Column {
+                                    Text("Welcome to Nav3")
+                                    Button(onClick = {
+                                        backStack.add(ResultPage())
+                                    }) {
+                                        Text("Click to provide a name")
+                                    }
+                                    if (viewModel.name == null) {
+                                        Text("I don't know who you are")
+                                    } else {
+                                        Text("Hi, ${viewModel.name}")
                                     }
                                 }
-                                else -> NavEntry(key) { Text("Unknown route") }
+                            }
+                            entry<ResultPage>(metadata = DialogSceneStrategy.dialog()) {
+                                Column {
+                                    val state = rememberTextFieldState()
+                                    OutlinedTextField(
+                                        state = state,
+                                        label = { Text("Please enter a name") }
+                                    )
+                                    Button(onClick = {
+                                        resultBus.sendResult<Name>(result = state.text.toString())
+                                        backStack.removeLastOrNull()
+                                    }) {
+                                        Text("Return name")
+                                    }
+                                }
                             }
                         }
                     )
